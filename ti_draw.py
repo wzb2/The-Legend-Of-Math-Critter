@@ -299,7 +299,7 @@ def fill_circle(x, y, r):
     pygame.draw.circle(
         _target(),
         _current_color,
-        (int(x), int(y)),
+        (int(x), int(y + 1)),
         int(r)
     )
 

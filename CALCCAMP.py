@@ -15,19 +15,22 @@ import math
 # - malevolent mini math critter, gets turned into normal mini math critter when defeated
 
 # Battles
-# - function that suspends main loop, uses wait_key to progess through fight, can use time.sleep for animation
+# - function that suspends main loop, uses wait_key to progress through fight, can use time.sleep for animation
 # - draw battle helper function
 # - modifies player hp and consumables, can kill entities
 # - Fight class with draw function, moveset (array of animation functions with damage and effect data?), animations
 # - Enemy drops after fight?
 
+# - TODO: BattleEntityState class that holds the state of the combatants during a battle
+# - TODO: Create functions to reduce duplicate code in battle function, pass in BattleEntityState object
+
 # Interactions
 # - projectiles to avoid fight or create obstacles for player
 # Consumables
-# - help you heal, attack, etc
+# - help you heal, attack, etc.
 # Abstract dialog from sign class into DialogEntity class? 
 # Abstract interactions?
-# - make interactble entity that dialogentity / sign inherits with interact_behavior
+# - make interactable entity that DialogEntity / sign inherits with interact_behavior
 # Keys/quest items
 # - entities that modify persistent variable or player variable
 # Saving/loading
@@ -54,7 +57,7 @@ KEY_TO_NUM = {
     74 : 9
 }
 
-class BattleEntity: # TODO: add name property to be displayed, ex: "You", "Malevolent math critter"
+class BattleEntity:
     __slots__ = ("hp", "moves", "draw_func", "name")
     # draw_func takes in x and y so moves can redraw the entity in a different location
     def __init__(self, name, hp, moves, draw_func):
@@ -91,13 +94,14 @@ class Moves:
         x_offset = (50 if is_player else -50)
         y_offset = -10
         movement = (7 if is_player else -7)
-        for i in range(10):
+        total_steps = 10
+        for i in range(total_steps - 1):
             ti_draw.set_color(255, 255, 0)
             exact_fill_rect(pos_x + x_offset + movement * i, pos_y + y_offset, 7, 5)
             ti_draw.set_color(*bkg_color)
             exact_fill_rect(pos_x + x_offset + movement * (i - 1), pos_y + y_offset, 7, 5)
             time.sleep(0.1)
-        exact_fill_rect(pos_x + x_offset + movement * i, pos_y + y_offset, 7, 5)
+        exact_fill_rect(pos_x + x_offset + movement * total_steps, pos_y + y_offset, 7, 5)
     THROW = Move("throw", 3, throw)
     throw = staticmethod(throw)
 
@@ -108,7 +112,7 @@ class Moves:
         entity.draw_func(pos_x, pos_y)
         time.sleep(0.5)
         ti_draw.set_color(*bkg_color)
-        exact_fill_rect(pos_x - 50, pos_y - 50, 100, 100)
+        exact_fill_rect(pos_x - 51, pos_y - 51, 102, 102)
         ti_draw.set_color(255, 80, 0)
         ti_draw.fill_circle(pos_x + x_offset, pos_y, 80)
         ti_draw.set_color(255, 255, 100)
@@ -143,21 +147,21 @@ class Moves:
         G = 64
         while v > 20 or y == pos_y:
             ti_draw.set_color(*bkg_color)
-            exact_fill_rect(x - 0.5 * bw, by, bw, FLOOR_Y - by + r)
-            
+            exact_fill_rect(x - 0.5 * bw, by, bw, FLOOR_Y - by + r + 1)
+
             ti_draw.set_color(100, 150, 220)
             ti_draw.fill_circle(x, min(y - (v * t - G * t ** 2), FLOOR_Y), r)
             
-            descriminant = math.sqrt(v**2-4*G*c)
-            if t > (v + descriminant)/(2*G):
-                v = descriminant * 0.95
+            discriminant = math.sqrt(v**2-4*G*c)
+            if t > (v + discriminant)/(2*G):
+                v = discriminant * 0.95
                 y = FLOOR_Y
                 c = y - FLOOR_Y
                 t = 0
             
             t += T_STEP
             time.sleep(T_STEP)
-            
+
             if ti_system.get_key(0) == 105:
                 break
         ti_draw.set_color(*bkg_color)
@@ -181,12 +185,12 @@ class Entity:
         self.w = w
         self.h = h
 
-    # to be overriden
+    # to be overridden
     def update(self):
         # check collision with tiles and other entities here before movement
         pass
 
-    # to be overriden
+    # to be overridden
     def draw(self):
         pass
     
@@ -202,7 +206,7 @@ class Entity:
             self.y = y
 
     def onTile(self, x, y):
-        return x >= self.x and y >= self.y and x < self.x + self.w and y < self.y + self.h
+        return self.x <= x < self.x + self.w and self.y <= y < self.y + self.h
 
 
 class Enemy(Entity):
@@ -265,14 +269,14 @@ class Player(Entity):
                 changed_screen = change_screen(current_screen_x, current_screen_y + 1)
 
             elif not is_tile_solid(x, y):
-                hitEntity = None
+                hit_entity = None
                 for e in screen_entities:
                     if e.solid and e.onTile(x, y):
-                        hitEntity = e
+                        hit_entity = e
                         break
-                if isinstance(hitEntity, Sign):
-                    show_dialog(hitEntity.dialog)
-                if hitEntity is None:
+                if isinstance(hit_entity, Sign):
+                    show_dialog(hit_entity.dialog)
+                if hit_entity is None:
                     self.moveTo(x, y)
 
             
@@ -303,7 +307,7 @@ class Sign(Entity):
         x = self.x * TILE_SIZE
         y = self.y * TILE_SIZE + V_MARGIN
         ti_draw.set_color(166, 112, 41)
-        exact_fill_rect(x + 6, y + 8, 2, 8)
+        exact_fill_rect(x + 7, y + 8, 2, 8)
         ti_draw.set_color(227, 170, 48)
         exact_fill_rect(x, y, 16, 8)
 
@@ -423,7 +427,7 @@ class MiniMathCritter(Enemy):
 
     def update(self):
         if abs(self.x - player.x) <= 3 and abs(self.y - player.y) <= 3:
-            # TODO: stop multiple battles per frame
+            # TODO: maybe stop multiple battles per frame
             battle(self)
 
     def draw(self):
@@ -545,7 +549,7 @@ entity_map = [
     [
         # screen (0,0)
         [
-            Sign(10, 6, ["Welcome to the test area!", "Use arrow keys to move.", "Walls are solid tiles."])
+            Sign(10, 6, ["Welcome to the test area! \nWord ytuf dytfyt ytyti dytd yty ytdidt tiyr it tfytir riteity r7rir. \n dfg \n gu \ndfg\nfg", "Use arrow keys to move.", "Walls are solid tiles."])
         ],
 
         # screen (1,0)
@@ -582,7 +586,7 @@ tile_draw_queue = set()
 def change_screen(new_screen_x, new_screen_y):
     global current_screen_x
     global current_screen_y
-    if new_screen_x >= 0 and new_screen_y >= 0 and new_screen_y < len(screen_map) and new_screen_x < len(screen_map[0]): # maybe make screen_map[0] a constant
+    if 0 <= new_screen_x < len(screen_map[0]) and 0 <= new_screen_y < len(screen_map): # maybe make screen_map[0] a constant
         current_screen_x = new_screen_x
         current_screen_y = new_screen_y
         reload_screen(new_screen_x, new_screen_y)
@@ -608,7 +612,7 @@ def reload_screen(x, y):
     global screen
     global screen_entities
     screen = screen_map[y][x]
-    screen_entities = entity_map[y][x].copy() # keeps object refrences, do not remove objects unless they are to be restored when game restarts, maybe save permanently removed object indices to a saved list, and disable respawning entities from processsing and rendering but don't remove them
+    screen_entities = entity_map[y][x].copy()
     screen_entities.append(player)
 
 def draw_tile(x, y):
@@ -684,11 +688,42 @@ def y_passed_lower_bound(y):
 def y_passed_upper_bound(y):
     return y >= len(screen)
 
+
+CHAR_WIDTH = 10
+def draw_text_multiline(x, y, text): # TOTO: add center alignment
+    text = str(text)
+    lines = text.split('\n')
+    new_lines = []
+    for i in range(len(lines)):
+        line = lines[i]
+        right_edge = x
+        words = line.split(" ")
+        current_line_words = []
+        for j in range(len(words)):
+            word = words[j]
+            word_width = len(word) * CHAR_WIDTH
+            new_right_edge = right_edge + word_width
+            if new_right_edge >= SCREEN_WIDTH:
+                new_lines.append(" ".join(current_line_words))
+                current_line_words = [word]
+                right_edge = x + word_width
+            else:
+                current_line_words.append(word)
+                right_edge = new_right_edge + CHAR_WIDTH # + CHAR_WIDTH for the space
+        new_lines.append(" ".join(current_line_words))
+
+    # render
+    for i in range(len(new_lines)):
+        ti_draw.draw_text(x, y + 17 * i, new_lines[i])
+
+
+
 def wait_until_key_released():
     k = key
     while k != 0:
         time.sleep(0.1)
         k = ti_system.get_key(0)
+
 
 DEFAULT_TEXT_COLOR = (255, 255, 230)
 def show_dialog(dialog):
@@ -698,7 +733,7 @@ def show_dialog(dialog):
         exact_fill_rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
         # draw text
         ti_draw.set_color(*DEFAULT_TEXT_COLOR)
-        ti_draw.draw_text(160 - 5 * len(txt), 115, txt)
+        draw_text_multiline(3, 115, txt) # TODO: use center align text
         ti_system.wait_key()
     draw_screen()
 
@@ -714,13 +749,13 @@ def draw_battle_top_bar(player_hp, enemy_hp):
     ti_draw.set_color(0, 0, 0)
     exact_fill_rect(0, 0, SCREEN_WIDTH, TOP_BAR_HEIGHT)
     ti_draw.set_color(*DEFAULT_TEXT_COLOR)
-    ti_draw.draw_text(PLAYER_HP_TEXT_X, TOP_TEXT_HEIGHT, "HP: " + str(player_hp))
-    ti_draw.draw_text(ENEMY_TEXT_X, TOP_TEXT_HEIGHT, "HP: " + str(enemy_hp))
+    draw_text_multiline(PLAYER_HP_TEXT_X, TOP_TEXT_HEIGHT, "HP: " + str(player_hp))
+    draw_text_multiline(ENEMY_TEXT_X, TOP_TEXT_HEIGHT, "HP: " + str(enemy_hp))
 def draw_battle_bottom_bar(text):
     ti_draw.set_color(0, 0, 0)
     exact_fill_rect(0, SCREEN_HEIGHT - BOTTOM_BAR_HEIGHT, SCREEN_WIDTH, BOTTOM_BAR_HEIGHT)
     ti_draw.set_color(*DEFAULT_TEXT_COLOR)
-    ti_draw.draw_text(BOTTOM_TEXT_X, BOTTOM_TEXT_HEIGHT, text)
+    draw_text_multiline(BOTTOM_TEXT_X, BOTTOM_TEXT_HEIGHT, text)
 def draw_battle_move_selection(moves):
     text = ""
     for i in range(len(moves)):
@@ -838,7 +873,7 @@ def update_input():
     if new_key != 0:
         key = new_key
 
-def update(dt):
+def update():
     global key
     for e in screen_entities:
         e.update()
@@ -864,7 +899,7 @@ while True:
     dt = curr_time - prev_time
     if dt >= UPDATE_TIME:
         prev_time = curr_time
-        update(dt)
+        update()
         if player.hp <= 0:
             print("you died")
             break

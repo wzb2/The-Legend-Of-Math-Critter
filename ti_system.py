@@ -50,12 +50,18 @@ KEYMAP = {
     pygame.K_LEFT: 24,
     pygame.K_RIGHT: 26,
 
+    pygame.K_w: 25,
+    pygame.K_s: 34,
+    pygame.K_a: 24,
+    pygame.K_d: 26,
+
     # --------------------
     # SPECIAL
     # --------------------
 
     pygame.K_RETURN: 105,      # ENTER
     pygame.K_BACKSPACE: 45,    # CLEAR
+    pygame.K_ESCAPE: 45,       # CLEAR
 
     pygame.K_DELETE: 23,       # DEL
 
