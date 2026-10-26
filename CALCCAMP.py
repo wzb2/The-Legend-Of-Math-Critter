@@ -689,8 +689,7 @@ def y_passed_upper_bound(y):
     return y >= len(screen)
 
 
-CHAR_WIDTH = 10
-def draw_text_multiline(x, y, text): # TOTO: add center alignment
+def draw_text_multiline(x, y, text, h_center_align = False, v_center_align = False, character_width = 10, line_height = 17):
     text = str(text)
     lines = text.split('\n')
     new_lines = []
@@ -701,20 +700,26 @@ def draw_text_multiline(x, y, text): # TOTO: add center alignment
         current_line_words = []
         for j in range(len(words)):
             word = words[j]
-            word_width = len(word) * CHAR_WIDTH
+            word_width = len(word) * character_width
             new_right_edge = right_edge + word_width
-            if new_right_edge >= SCREEN_WIDTH:
+            if (((new_right_edge - x) / 2 + x) if h_center_align else new_right_edge) >= SCREEN_WIDTH:
                 new_lines.append(" ".join(current_line_words))
                 current_line_words = [word]
                 right_edge = x + word_width
             else:
                 current_line_words.append(word)
-                right_edge = new_right_edge + CHAR_WIDTH # + CHAR_WIDTH for the space
+                right_edge = new_right_edge + character_width # + character_width for the space
         new_lines.append(" ".join(current_line_words))
 
     # render
-    for i in range(len(new_lines)):
-        ti_draw.draw_text(x, y + 17 * i, new_lines[i])
+    num_of_lines = len(new_lines)
+    for i in range(num_of_lines):
+        line = new_lines[i]
+        ti_draw.draw_text(
+            (x - len(line) * character_width / 2) if h_center_align else x,
+            ((y - (num_of_lines - 1) * (line_height / 2)) if v_center_align else y) + line_height * i,
+            line
+        )
 
 
 
@@ -733,7 +738,7 @@ def show_dialog(dialog):
         exact_fill_rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
         # draw text
         ti_draw.set_color(*DEFAULT_TEXT_COLOR)
-        draw_text_multiline(3, 115, txt) # TODO: use center align text
+        draw_text_multiline(160, 115, txt, True, True)
         ti_system.wait_key()
     draw_screen()
 
