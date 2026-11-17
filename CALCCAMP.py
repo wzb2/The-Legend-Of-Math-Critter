@@ -72,12 +72,14 @@ class BattleEntity:
 
 
 class Move:
-    __slots__ = ("name", "damage", "effect_func", "distract")
-    def __init__(self, name, damage, effect_func, distract = False):
+    __slots__ = ("name", "damage", "effect_func", "distract", "make_vulnerable")
+    # make_vulnerable only for player
+    def __init__(self, name, damage, effect_func, distract = False, make_vulnerable = False):
         self.name = name
         self.damage = damage
         self.effect_func = effect_func
         self.distract = distract
+        self.make_vulnerable =  make_vulnerable
 
 
 # class containing all moves
@@ -87,7 +89,7 @@ class Moves:
         exact_fill_rect(pos_x - 40, pos_y - 40, 80, 80)
         entity.draw_func(pos_x + (50 if is_player else -50), pos_y)
         time.sleep(1.0)
-    BONK = Move("bonk", 5, bonk)
+    BONK = Move("bonk", 5, bonk, make_vulnerable = True)
     bonk = staticmethod(bonk)
     
     def throw(entity, is_player, bkg_color, pos_x, pos_y): # uses is_player to mirror movements
@@ -793,6 +795,7 @@ def battle(entity):
     # player goes
     # then enemy goes
     while player.hp > 0 and enemy_hp > 0:
+        player_vulnerable = False
         if random.random() < UN_DISTRACT_CHANCE:
             player_distracted = False
         if not player_distracted:
@@ -811,7 +814,8 @@ def battle(entity):
                         
             # map choice to move index and get move
             player_move = player.battle_entity.moves[choice - 1]
-            
+            # update vulnerability
+            player_vulnerable = player_move.make_vulnerable
             # update text
             draw_battle_bottom_bar(player.battle_entity.name + " use " + player_move.name)
             # draw move
@@ -839,7 +843,7 @@ def battle(entity):
                 # draw move
                 enemy_move.effect_func(enemy_battle_entity, False, bkg_color, ENEMY_X, ENEMY_Y)
                 # do move damage and update hp text
-                player.hp -= enemy_move.damage
+                player.hp -= math.ceil(enemy_move.damage * (1.5 if player_vulnerable else 1))
                 draw_battle_top_bar(player.hp, enemy_hp)
                 if enemy_move.distract:
                     player_distracted = True
